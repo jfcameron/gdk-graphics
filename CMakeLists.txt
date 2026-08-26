@@ -1,74 +1,85 @@
 # © Joseph Cameron - All Rights Reserved
 
-cmake_minimum_required(VERSION 3.9 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.21 FATAL_ERROR)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/jfc-cmake/jfclib.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/jfc-cmake/jfclib.cmake")
 
-project(null)
+project(gdkgraphics
+    VERSION 0.9
+    DESCRIPTION "game development kit graphics lib")
 
-option(JFC_BUILD_DEMO "Build the demo" ON)
 option(JFC_BUILD_DOCS "Build documentation" OFF)
 option(JFC_BUILD_TESTS "Build unit tests" OFF)
 
-add_subdirectory(thirdparty)
+add_subdirectory(extern)
 
-jfc_project(library
-    NAME "gdkgraphics"
-    VERSION 0.0
-    DESCRIPTION "game development kit graphics lib"
-    C++_STANDARD 17
-    C_STANDARD 90
-    TYPE STATIC
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-    PUBLIC_INCLUDE_DIRECTORIES
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/include
-        
-        ${gdkmath_INCLUDE_DIRECTORIES} 
-        ${gdkmemory_INCLUDE_DIRECTORIES}
-        ${jfc-smart_handles_INCLUDE_DIRECTORIES}
-        ${simpleglfw_INCLUDE_DIRECTORIES}
+if (MSVC)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/permissive->)
+else()
+    if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-pedantic>)
+    endif()
 
-    PRIVATE_INCLUDE_DIRECTORIES
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/common/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/include
+    include(CheckCXXCompilerFlag)
 
-        ${stb_INCLUDE_DIR}
+    foreach (_strict_flag "-Werror=c++20-extensions" "-Werror=c++23-extensions")
+        string(MAKE_C_IDENTIFIER "HAS${_strict_flag}" _strict_flag_symbol)
 
-    LIBRARIES
-        ${gdkmath_LIBRARIES}
-        ${stb_LIBRARIES}
-        
-        ${simpleglfw_LIBRARIES} # TODO: wrong. Split this up. gfx depend on OpenGL headers, not on glfw 
-        # ^ need to move the demo into a separate repo. gdk-graphics knows nothing about windowing systems
+        check_cxx_compiler_flag("${_strict_flag}" ${_strict_flag_symbol})
 
-    DEPENDENCIES
-        "stb"
-        "gdkmath"
-        "simpleglfw"
+        if (${_strict_flag_symbol})
+            add_compile_options($<$<COMPILE_LANGUAGE:CXX>:${_strict_flag}>)
+        endif()
+    endforeach()
+endif()
 
-    SOURCE_LIST
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/common/src/glh.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_camera.cpp  
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_context.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_entity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_material.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_model.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_scene.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_screen_camera.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_shader_program.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_texture.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/impl/opengl/webgl1es2/src/webgl1es2_texture_camera.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/color.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scene.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/texture_data.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_data.cpp
+add_subdirectory(data)
+
+add_library(gdkgraphics STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/profile.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ext/batch_modeler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ext/font_texture.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ext/text_modeler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/impl/null/src/null_context.cpp)
+
+add_library(gdk::graphics ALIAS gdkgraphics)
+
+set_target_properties(gdkgraphics PROPERTIES EXPORT_NAME graphics)
+
+set_target_properties(gdkgraphics PROPERTIES PREFIX "lib")
+
+jfc_generate_build_info()
+
+target_include_directories(gdkgraphics
+    PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/impl/null/include>"
+        "$<INSTALL_INTERFACE:include>"
+
+        "$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/generated_include>"
+    )
+
+target_compile_features(gdkgraphics PUBLIC cxx_std_20)
+
+target_link_libraries(gdkgraphics PUBLIC
+    gdkgraphics_data
+    gdkmath
 )
 
-if (JFC_BUILD_DEMO)
-    add_subdirectory(demo)
-endif()
+add_library(gdkgraphics_conformance INTERFACE)
+
+target_sources(gdkgraphics_conformance INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/conformance/context_conformance.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/conformance/profile_conformance.cpp)
+
+target_include_directories(gdkgraphics_conformance INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/conformance)
+
+target_link_libraries(gdkgraphics_conformance INTERFACE
+    gdkgraphics)
 
 if (JFC_BUILD_TESTS)
     add_subdirectory(test)

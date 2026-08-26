@@ -1,8 +1,7 @@
-workspace/*
-
 !.keep
-!CMakeLists.txt
-!*.sh
-
 *.swp
+out/
+CMakeUserPresets.json
 
+data/fuzz/corpus/**/working/
+data/fuzz/corpus/**/*.working/

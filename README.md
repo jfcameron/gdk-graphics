@@ -1,21 +1,24 @@
-[![Build Status](https://travis-ci.org/jfcameron/gdk-graphics.svg?branch=master)](https://travis-ci.org/jfcameron/gdk-graphics) [![Documentation](https://img.shields.io/badge/documentation-doxygen-blue.svg)](https://jfcameron.github.io/gdk-graphics/)
+# gdk-graphics
+A 3D rendering interface for games. This library defines the interface and provides a null implementation. Other implementations are provided by separate libraries.
 
-## gdk-graphics
+See [gdk-graphics_webgles](https://github.com/jfcameron/gdk-graphics_webgles) for the OpenGL ES 2.0 and WebGL 1.0 implementation.
 
-3D graphics rendering library. Current implementation supports GLES2.0 & WebGL 1.0.
+## Overview
+### Entry point
+A context represents an instance of the graphics system and owns the global state associated with that instance.
 
-## CI & Documentation
+### The 3D scene
+The library is structured around 3D scenes. Each scene contains any number of cameras and entities. A camera represents a viewpoint in the 3D world, while an entity represents something that can be rendered in the scene.
 
-Documentation generated with doxygen can be viewed online here: https://jfcameron.github.io/gdk-graphics/
+### Data
+#### `texture_data`
+The library consumes texture data as raw pixel data in formats such as 32-bit RGBA. It provides a PNG decoder in its `ext` headers, both as a convenience and as a reference for integrating other image decoders.
 
-Continuous integration builds are done for all PRs and all changes to main. Build scripts cover Windows, Linux, Mac, WebAssembly; Clang, GCC, MSVC; x86_64, arm64: https://travis-ci.org/jfcameron/gdk-graphics
+#### `vertex_data`
+Vertex data is consumed as a list of floating-point values representing vertex attributes. Vertex data is used to construct models, which provide the geometry used to give entities their appearance in a scene.
 
-catch2 unit tests available under `test/` and can be run with ctest
+### Shaders
+The library does not provide a mechanism for creating user-defined shaders. Shader languages, compilation mechanisms, and available capabilities vary between graphics APIs, making a unified shader interface either restrictive or complex.
 
-## Build instructions
-Open the `.travis.yml` file on the root of the project, refer to the section for your platform
-
-## Sample project
-
-An example of a game project using this can be found here: https://github.com/jfcameron/flappy-dot
+Instead, user-defined shaders are created through the selected implementation library's interface. This allows users to take advantage of the capabilities and shading language of their chosen backend without requiring `gdk-graphics` to impose a common abstraction over languages such as GLSL and HLSL. For a concrete example of this, see the demos in [gdk-graphics_webgles](https://github.com/jfcameron/gdk-graphics_webgles), some of which compile custom shaders.
 
