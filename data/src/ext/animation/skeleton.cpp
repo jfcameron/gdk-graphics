@@ -174,6 +174,26 @@ namespace gdk::graphics::animation {
         return bind_vertical_extent(aSkeleton).height() * 0.032f;
     }
 
+    namespace {
+        [[nodiscard]] vector3_type move_of(const pose &aPose, const std::size_t aBone) {
+            return aPose.local_offsets.empty() ? vector3_type::zero : aPose.local_offsets[aBone];
+        }
+
+        //! each bone's move made of aA's and aB's by aEach, or none where neither moves a bone
+        template<typename each_type>
+        [[nodiscard]] std::vector<vector3_type> moves_of(const pose &aA, const pose &aB, const each_type &aEach) {
+            if (aA.local_offsets.empty() && aB.local_offsets.empty()) return {};
+
+            std::vector<vector3_type> out;
+            out.reserve(aA.local_rotations.size());
+
+            for (std::size_t i = 0; i < aA.local_rotations.size(); ++i)
+                out.push_back(aEach(move_of(aA, i), move_of(aB, i), i));
+
+            return out;
+        }
+    }
+
     pose pose::rest(const skeleton &aSkeleton) {
         pose p;
         p.local_rotations.assign(aSkeleton.bones.size(), quaternion_type::identity);
@@ -185,12 +205,19 @@ namespace gdk::graphics::animation {
         if (aFrom.local_rotations.size() != aTo.local_rotations.size())
             throw exception("blend: the poses disagree about bone count");
 
+        checks::moves_fit(aFrom, "blend");
+        checks::moves_fit(aTo, "blend");
+
         pose result;
         result.local_rotations.reserve(aFrom.local_rotations.size());
 
         for (std::size_t i = 0; i < aFrom.local_rotations.size(); ++i)
             result.local_rotations.push_back(slerp(aFrom.local_rotations[i],
                 aTo.local_rotations[i], aT));
+
+        result.local_offsets = moves_of(aFrom, aTo, [&](const vector3_type &aA, const vector3_type &aB, std::size_t) {
+            return aA + (aB - aA) * aT;
+        });
 
         return result;
     }
@@ -218,12 +245,20 @@ namespace gdk::graphics::animation {
             || aMask.size() != aFrom.local_rotations.size())
             throw exception("blend: the poses and the mask disagree about bone count");
 
+        checks::moves_fit(aFrom, "blend");
+        checks::moves_fit(aTo, "blend");
+
         pose result;
         result.local_rotations.reserve(aFrom.local_rotations.size());
 
         for (std::size_t i = 0; i < aFrom.local_rotations.size(); ++i)
             result.local_rotations.push_back(slerp(aFrom.local_rotations[i],
                 aTo.local_rotations[i], aMask[i]));
+
+        result.local_offsets = moves_of(aFrom, aTo,
+            [&](const vector3_type &aA, const vector3_type &aB, const std::size_t aBone) {
+                return aA + (aB - aA) * aMask[aBone];
+            });
 
         return result;
     }
@@ -232,12 +267,18 @@ namespace gdk::graphics::animation {
         if (aBase.local_rotations.size() != aTarget.local_rotations.size())
             throw exception("difference: the poses disagree about bone count");
 
+        checks::moves_fit(aBase, "difference");
+        checks::moves_fit(aTarget, "difference");
+
         pose result;
         result.local_rotations.reserve(aBase.local_rotations.size());
 
         for (std::size_t i = 0; i < aBase.local_rotations.size(); ++i)
             result.local_rotations.push_back(aBase.local_rotations[i].inverse_unit()
                 * aTarget.local_rotations[i]);
+
+        result.local_offsets = moves_of(aBase, aTarget,
+            [](const vector3_type &aA, const vector3_type &aB, std::size_t) { return aB - aA; });
 
         return result;
     }
@@ -247,12 +288,20 @@ namespace gdk::graphics::animation {
             || aMask.size() != aBase.local_rotations.size())
             throw exception("add: the poses and the mask disagree about bone count");
 
+        checks::moves_fit(aBase, "add");
+        checks::moves_fit(aDelta, "add");
+
         pose result;
         result.local_rotations.reserve(aBase.local_rotations.size());
 
         for (std::size_t i = 0; i < aBase.local_rotations.size(); ++i)
             result.local_rotations.push_back(aBase.local_rotations[i]
                 * slerp(quaternion_type::identity, aDelta.local_rotations[i], aMask[i]));
+
+        result.local_offsets = moves_of(aBase, aDelta,
+            [&](const vector3_type &aA, const vector3_type &aB, const std::size_t aBone) {
+                return aA + aB * aMask[aBone];
+            });
 
         return result;
     }
@@ -370,7 +419,7 @@ namespace gdk::graphics::animation {
             matrix4x4_type local;
             local.set_to_identity();
             local.set_rotation(aSkeleton.bones[i].local_rotation * aPose.local_rotations[i]);
-            local.set_translation(aSkeleton.bones[i].local_position);
+            local.set_translation(aSkeleton.bones[i].local_position + move_of(aPose, i));
 
             world[i] = aSkeleton.bones[i].parent < 0
                 ? local

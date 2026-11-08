@@ -1,5 +1,6 @@
 // © Joseph Cameron - MIT License
 
+#include <array>
 #include <bit>
 #include <cstdint>
 #include <cstring>
@@ -119,6 +120,85 @@ namespace {
             "samplers":[{"input":3,"output":4,"interpolation":"LINEAR"}],
             "channels":[{"sampler":0,"target":{"node":1,"path":"rotation"}}]}]
         })", bin);
+    }
+}
+
+namespace {
+    //! the skinned document's tip moved by a translation channel from aFrom to aTo over its second
+    [[nodiscard]] std::string moving(const std::array<float, 3> &aFrom, const std::array<float, 3> &aTo) {
+        std::string bin;
+
+        for (const float v : {0.f,0.f,0.f,  0.f,1.f,0.f}) putf(bin, v);
+
+        for (int vertex = 0; vertex < 2; ++vertex) {
+            const std::uint16_t joints[4] = {static_cast<std::uint16_t>(vertex), 0, 0, 0};
+            for (const auto j : joints) { bin.push_back(char(j & 0xff)); bin.push_back(char(j >> 8)); }
+        }
+        for (int vertex = 0; vertex < 2; ++vertex)
+            for (const float w : {1.f, 0.f, 0.f, 0.f}) putf(bin, w);
+
+        for (const float t : {0.f, 1.f}) putf(bin, t);
+        for (const auto v : aFrom) putf(bin, v);
+        for (const auto v : aTo) putf(bin, v);
+
+        return glb(R"({
+          "asset":{"version":"2.0"},
+          "buffers":[{"byteLength":104}],
+          "bufferViews":[
+            {"buffer":0,"byteOffset":0,  "byteLength":24},
+            {"buffer":0,"byteOffset":24, "byteLength":16},
+            {"buffer":0,"byteOffset":40, "byteLength":32},
+            {"buffer":0,"byteOffset":72, "byteLength":8},
+            {"buffer":0,"byteOffset":80, "byteLength":24}],
+          "accessors":[
+            {"bufferView":0,"componentType":5126,"count":2,"type":"VEC3"},
+            {"bufferView":1,"componentType":5123,"count":2,"type":"VEC4"},
+            {"bufferView":2,"componentType":5126,"count":2,"type":"VEC4"},
+            {"bufferView":3,"componentType":5126,"count":2,"type":"SCALAR"},
+            {"bufferView":4,"componentType":5126,"count":2,"type":"VEC3"}],
+          "nodes":[
+            {"name":"root","children":[1],"translation":[0,0,0]},
+            {"name":"tip","translation":[0,1,0]},
+            {"name":"body","mesh":0,"skin":0}],
+          "skins":[{"joints":[0,1]}],
+          "meshes":[{"primitives":[{"attributes":{"POSITION":0,"JOINTS_0":1,"WEIGHTS_0":2}}]}],
+          "animations":[{
+            "name":"slide",
+            "samplers":[{"input":3,"output":4,"interpolation":"LINEAR"}],
+            "channels":[{"sampler":0,"target":{"node":1,"path":"translation"}}]}]
+        })", bin);
+    }
+}
+
+TEST_CASE("gdk::graphics::read_gltf moves a bone a translation channel moves", "[gdk::graphics]")
+{
+    if (big_endian()) return;
+
+    SECTION("each key moves the bone from its bind place")
+    {
+        const auto content = read_gltf(moving({0, 1, 0}, {0, 1.5f, -0.25f}));
+
+        REQUIRE(content.animations.size() == 1);
+
+        const auto &keys = content.animations.front().keys;
+
+        REQUIRE(keys.size() == 2);
+        REQUIRE(keys.front().p.local_offsets.size() == 2);
+        REQUIRE(keys.front().p.local_offsets[1].is_effectively_zero());
+        REQUIRE(keys.back().p.local_offsets[1].y == Approx(0.5f));
+        REQUIRE(keys.back().p.local_offsets[1].z == Approx(-0.25f));
+        REQUIRE(keys.back().p.local_offsets[0].is_effectively_zero());
+
+        const auto halfway = animation::sample(content.animations.front(), 0.5f);
+        REQUIRE(animation::pose_world_transforms(content.skeletons.front(), halfway)[1].translation().y
+            == Approx(1.25f));
+    }
+
+    SECTION("a bone kept at its bind place is no move at all")
+    {
+        const auto content = read_gltf(moving({0, 1, 0}, {0, 1, 0}));
+
+        for (const auto &key : content.animations.front().keys) REQUIRE(key.p.local_offsets.empty());
     }
 }
 

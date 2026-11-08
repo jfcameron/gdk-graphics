@@ -92,7 +92,7 @@ namespace gdk::graphics {
         //! scale: a skeleton has none
         std::vector<animation::skeleton> skeletons;
 
-        //! every animation, as it drives the first skin
+        //! every animation, as it drives the first skin: each bone's turn, the root's place, and any other bone's move
         std::vector<animation::clip> animations;
         //! each animation's name, in step with animations; empty for one with none
         std::vector<std::string> animation_names;

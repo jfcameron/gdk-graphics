@@ -406,7 +406,7 @@ namespace gdk::graphics {
                 const auto isRoot = aRig.bones[bone->second].parent < 0;
 
                 const auto rotates = channel.target_path == cgltf_animation_path_type_rotation;
-                const auto moves = channel.target_path == cgltf_animation_path_type_translation && isRoot;
+                const auto moves = channel.target_path == cgltf_animation_path_type_translation;
 
                 if (!rotates && !moves) continue;
 
@@ -446,10 +446,24 @@ namespace gdk::graphics {
                         const auto a = position(at.from);
                         const auto b = position(at.to);
 
-                        out.keys[k].root_position = placed(above, a + (b - a) * at.u);
+                        if (isRoot) {
+                            out.keys[k].root_position = placed(above, a + (b - a) * at.u);
+                            continue;
+                        }
+
+                        auto &moved = out.keys[k].p.local_offsets;
+                        if (moved.empty()) moved.assign(aRig.bones.size(), animation::vector3_type::zero);
+                        moved[bone->second] = a + (b - a) * at.u - aRig.bones[bone->second].local_position;
                     }
                 }
             }
+
+            const auto still = std::all_of(out.keys.begin(), out.keys.end(), [](const animation::clip::key &aKey) {
+                return std::all_of(aKey.p.local_offsets.begin(), aKey.p.local_offsets.end(),
+                    [](const animation::vector3_type &aMove) { return aMove.is_effectively_zero(); });
+            });
+
+            if (still) for (auto &key : out.keys) key.p.local_offsets.clear();
 
             out.root_motion_per_cycle = out.keys.back().root_position - out.keys.front().root_position;
 

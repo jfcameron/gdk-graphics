@@ -12,7 +12,8 @@
 namespace gdk::graphics::animation {
     using bone_mapping = std::vector<int>;
 
-    /// \brief transfer one pose from the source rig to the target rig
+    /// \brief transfer one pose from the source rig to the target rig, its turns: moves are the source's proportions,
+    /// so none are carried
     [[nodiscard]] pose retarget(const skeleton &aSource, const pose &aSourcePose,
         const skeleton &aTarget, const bone_mapping &aMapping);
 
@@ -26,7 +27,8 @@ namespace gdk::graphics::animation {
     /// \brief the same pose performed by the other side of the body, mirrored across the rig's YZ plane
     ///
     /// Each bone takes its mirror's turn from bind, reflected, so the rest pose mirrors to itself whatever the
-    /// bones' bind frames are. \throws gdk::graphics::exception for a binding made against another skeleton
+    /// bones' bind frames are, and its mirror's move, reflected. \throws gdk::graphics::exception for a binding made
+    /// against another skeleton
     [[nodiscard]] pose mirror_pose(const skeleton &aSkeleton, const rig_binding &aBinding,
         const pose &aPose);
 

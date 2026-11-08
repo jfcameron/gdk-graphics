@@ -4,6 +4,7 @@
 
 #include <gdk/graphics/exception.h>
 #include <gdk/graphics/ext/animation/retarget.h>
+#include <gdk/math/ops.h>
 
 #include <algorithm>
 
@@ -163,6 +164,22 @@ namespace gdk::graphics::animation {
 
             result.local_rotations[i] = aSkeleton.bones[i].local_rotation.inverse_unit()
                 * parentWorld.inverse_unit() * mirrored[i];
+        }
+
+        if (aPose.local_offsets.empty()) return result;
+
+        checks::moves_fit(aPose, "mirror_pose");
+        result.local_offsets.resize(aSkeleton.bones.size());
+
+        for (std::size_t i = 0; i < aSkeleton.bones.size(); ++i) {
+            const auto frame = [&](const int aParent) {
+                return aParent < 0 ? quaternion_type::identity : bind[static_cast<std::size_t>(aParent)];
+            };
+
+            const auto moved = frame(aSkeleton.bones[source[i]].parent) * aPose.local_offsets[source[i]];
+
+            result.local_offsets[i] = frame(aSkeleton.bones[i].parent).inverse_unit()
+                * vector3_type{-moved.x, moved.y, moved.z};
         }
 
         return result;

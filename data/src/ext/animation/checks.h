@@ -16,10 +16,17 @@ namespace gdk::graphics::animation::checks {
                 throw exception(std::string(aWho) + ": bone " + std::to_string(i) + "'s parent does not come before it");
     }
 
-    //! \throws exception where the pose is not one bone rotation per bone
+    //! \throws exception where the pose is not one bone rotation per bone, and one move per bone or none
     inline void pose_fits(const skeleton &aSkeleton, const pose &aPose, const char *aWho) {
-        if (aPose.local_rotations.size() != aSkeleton.bones.size())
+        if (aPose.local_rotations.size() != aSkeleton.bones.size()
+            || (!aPose.local_offsets.empty() && aPose.local_offsets.size() != aSkeleton.bones.size()))
             throw exception(std::string(aWho) + ": the pose does not match the skeleton");
+    }
+
+    //! \throws exception where the pose's moves are neither none nor one per bone it turns
+    inline void moves_fit(const pose &aPose, const char *aWho) {
+        if (!aPose.local_offsets.empty() && aPose.local_offsets.size() != aPose.local_rotations.size())
+            throw exception(std::string(aWho) + ": the pose's moves disagree with its bone count");
     }
 }
 

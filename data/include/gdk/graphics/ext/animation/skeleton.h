@@ -53,14 +53,16 @@ namespace gdk::graphics::animation {
     /// \brief every name carried by more than one bone, sorted, without repeats
     [[nodiscard]] std::vector<std::string> duplicate_bone_names(const skeleton &aSkeleton);
 
-    /// \brief one bone rotation per bone, relative to its parent.
+    /// \brief one bone rotation per bone, relative to its parent, and how far any bone has moved from its bind place.
     struct pose final {
         std::vector<quaternion_type> local_rotations;
+        //! each bone's move from where the bind pose puts it, in its parent's space; empty when no bone moves
+        std::vector<vector3_type> local_offsets;
 
         [[nodiscard]] static pose rest(const skeleton &aSkeleton);
     };
 
-    /// \brief interpolate between two poses, bone by bone
+    /// \brief interpolate between two poses, bone by bone, their moves as well; a pose with none moves nothing
     [[nodiscard]] pose blend(const pose &aFrom, const pose &aTo, const float aT);
 
     /// \brief how much of a layer each bone takes: 0 keeps the base, 1 takes the layer entirely.
@@ -73,10 +75,10 @@ namespace gdk::graphics::animation {
     /// \brief blend per bone rather than uniformly -- the upper body from one clip, the legs another
     [[nodiscard]] pose blend(const pose &aFrom, const pose &aTo, const bone_mask &aMask);
 
-    /// \brief the per-bone rotation that takes `aBase` to `aTarget`
+    /// \brief the per-bone rotation and move that take `aBase` to `aTarget`
     [[nodiscard]] pose difference(const pose &aBase, const pose &aTarget);
 
-    /// \brief apply a delta on top of a base pose, scaled per bone
+    /// \brief apply a delta on top of a base pose, its turns and moves scaled per bone
     [[nodiscard]] pose add(const pose &aBase, const pose &aDelta, const bone_mask &aMask);
 
     //! apply a delta uniformly, for a gesture that covers the whole body
@@ -105,7 +107,7 @@ namespace gdk::graphics::animation {
     /// \brief how far the root travelled between two times, laps included
     [[nodiscard]] vector3_type root_delta(const clip &aClip, const float aFrom, const float aTo);
 
-    //! world-space transform of each bone under a pose
+    //! world-space transform of each bone under a pose, each where its bind place and its move put it
     [[nodiscard]] std::vector<matrix4x4_type> pose_world_transforms(
         const skeleton &aSkeleton, const pose &aPose);
 

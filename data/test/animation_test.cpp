@@ -191,6 +191,65 @@ TEST_CASE("poses blend, differ and add bone by bone", "[animation][pose]") {
     REQUIRE_THROWS_AS(blend(raised, pose{}, 0.5f), exception);
 }
 
+TEST_CASE("a pose moves bones from their bind places, and blends, differs and adds the moves", "[animation][pose]") {
+    const auto rig = upper_body();
+
+    auto lifted = pose::rest(rig);
+    lifted.local_offsets.assign(rig.bones.size(), vector3_type::zero);
+    lifted.local_offsets[2] = {0.05f, 0.1f, 0};
+
+    const auto world = pose_world_transforms(rig, lifted);
+    REQUIRE(world[2].translation().x == Approx(0.25f));
+    REQUIRE(world[2].translation().y == Approx(1.6f));
+    REQUIRE(world[4].translation().y == Approx(1.6f));
+    REQUIRE(world[5].translation().y == Approx(1.5f));
+
+    REQUIRE(blend(pose::rest(rig), lifted, 0.5f).local_offsets[2].y == Approx(0.05f));
+    REQUIRE(blend(lifted, pose::rest(rig), 0.25f).local_offsets[2].x == Approx(0.0375f));
+    REQUIRE(blend(pose::rest(rig), pose::rest(rig), 0.5f).local_offsets.empty());
+    REQUIRE(blend(pose::rest(rig), lifted, mask_for_subtree(rig, 5)).local_offsets[2].y == Approx(0));
+    REQUIRE(blend(pose::rest(rig), lifted, mask_for_subtree(rig, 2)).local_offsets[2].y == Approx(0.1f));
+
+    const auto delta = difference(pose::rest(rig), lifted);
+    REQUIRE(delta.local_offsets[2].y == Approx(0.1f));
+    REQUIRE(add(pose::rest(rig), delta, 0.5f).local_offsets[2].y == Approx(0.05f));
+    REQUIRE(add(lifted, delta, 1.0f).local_offsets[2].y == Approx(0.2f));
+
+    SECTION("moves for other than every bone are refused") {
+        auto astray = lifted;
+        astray.local_offsets.resize(3);
+
+        REQUIRE_THROWS_AS(blend(astray, lifted, 0.5f), exception);
+        REQUIRE_THROWS_AS(difference(lifted, astray), exception);
+        REQUIRE_THROWS_AS(add(lifted, astray, 1.0f), exception);
+        REQUIRE_THROWS_AS(pose_world_transforms(rig, astray), exception);
+    }
+
+    SECTION("a clip moves its bones between its keys") {
+        clip moving;
+        moving.loops = false;
+        moving.keys = {{0, pose::rest(rig), {}}, {1, lifted, {}}};
+
+        REQUIRE(sample(moving, 0.5f).local_offsets[2].y == Approx(0.05f));
+        REQUIRE(sample(moving, 2.0f).local_offsets[2].y == Approx(0.1f));
+    }
+
+    SECTION("a mirrored pose moves the other side's bone, reflected") {
+        const auto mirrored = mirror_pose(rig, bind_profile(humanoid_profile(), rig), lifted);
+        const auto across = pose_world_transforms(rig, mirrored);
+
+        REQUIRE(across[5].translation().x == Approx(-0.25f));
+        REQUIRE(across[5].translation().y == Approx(1.6f));
+        REQUIRE(across[2].translation().y == Approx(1.5f));
+    }
+
+    SECTION("a retargeted pose carries no moves") {
+        const auto binding = bind_profile(humanoid_profile(), rig);
+
+        REQUIRE(retarget(rig, lifted, rig, map_by_profile(binding, binding)).local_offsets.empty());
+    }
+}
+
 TEST_CASE("a clip is sampled between its keys, and a looping one across its end", "[animation][clip]") {
     const auto rig = upper_body();
 
