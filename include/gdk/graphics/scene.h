@@ -7,6 +7,7 @@
 #include <gdk/graphics/types.h>
 
 #include <memory>
+#include <span>
 #include <string_view>
 
 namespace gdk::graphics {
@@ -56,6 +57,10 @@ namespace gdk::graphics {
         virtual void set_vector4(const std::string_view aName, vector4_type aValue) = 0;
         virtual void set_vector4(const std::string_view aName, const color &aValue) = 0;
         virtual void set_integer(const std::string_view aName, int aValue) = 0;
+
+        /// \brief assigns a uniform declared as an array of vec4, from its first element; values past the array's
+        /// end are ignored, and the scene keeps its own copy
+        virtual void set_vector4_array(const std::string_view aName, std::span<const vector4_type> aValue) = 0;
         /// @}
 
         virtual ~scene() = default;

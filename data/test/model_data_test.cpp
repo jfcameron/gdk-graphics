@@ -305,6 +305,41 @@ TEST_CASE("model_data refuses attributes that are not whole vertices, and takes 
     REQUIRE_THROWS_AS(model_data({{"a_Position", attribute_data({0.f, 0.f, 0.f}, 0)}}), exception);
 }
 
+TEST_CASE("model_data takes an attribute added to every vertex, and refuses one that is not", "[model_data]") {
+    SECTION("beside the others, its indices kept") {
+        auto subject = quad();
+
+        subject.set_indexes(quad_indexes());
+        subject.add_attribute("a_Shade", attribute_data({0.f, 0.25f, 0.5f, 1.f}, 1));
+
+        REQUIRE(subject.vertex_count() == 4);
+        REQUIRE(subject.get_attribute_data("a_Shade").components()[2] == 0.5f);
+        REQUIRE(subject.indexes() == quad_indexes());
+    }
+
+    SECTION("to a model with none, which then has the vertices it describes") {
+        model_data subject;
+
+        subject.add_attribute("a_Position", attribute_data({0.f, 0.f, 0.f, 1.f, 0.f, 0.f}, 3));
+
+        REQUIRE(subject.vertex_count() == 2);
+    }
+
+    SECTION("refused, the model as it was: a name it has, another count of vertices, or not whole ones") {
+        auto subject = quad();
+
+        REQUIRE_THROWS_WITH(subject.add_attribute("a_Position", attribute_data({0.f, 0.f, 0.f, 0.f}, 1)),
+            Catch::Matchers::Contains("already"));
+        REQUIRE_THROWS_WITH(subject.add_attribute("a_Shade", attribute_data({0.f, 0.f, 0.f}, 1)),
+            Catch::Matchers::Contains("describes 3 vertices, and the model has 4"));
+        REQUIRE_THROWS_WITH(subject.add_attribute("a_Shade", attribute_data({0.f, 0.f, 0.f, 0.f, 0.f}, 2)),
+            Catch::Matchers::Contains("not a whole number"));
+
+        REQUIRE(subject.attributes().size() == 1);
+        REQUIRE(subject.vertex_count() == 4);
+    }
+}
+
 TEST_CASE("model_data checks component counts before reading by them", "[model_data]") {
     SECTION("sorting by triangle needs 3 component positions") {
         model_data flat({{"a_Position", attribute_data({0.f, 0.f, 1.f, 0.f, 0.f, 1.f}, 2)}}, {0, 1, 2});

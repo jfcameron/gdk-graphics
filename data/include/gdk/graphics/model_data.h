@@ -60,6 +60,13 @@ namespace gdk::graphics {
         //! get attribute data by name, e.g: "a_Position"
         attribute_data &get_attribute_data(std::string_view aAttributeName);
 
+        /// \brief adds an attribute to every vertex, eg one worked out from the others once the model is built
+        ///
+        /// A model with no attributes takes its number of vertices from the first. \throws exception if the model has
+        /// an attribute of that name already, if aData is not whole vertices, or if it describes another number of
+        /// vertices than the model holds. Nothing changes when it throws.
+        void add_attribute(std::string aName, attribute_data aData);
+
         //! clears all state from this model_data instance
         void clear();
 

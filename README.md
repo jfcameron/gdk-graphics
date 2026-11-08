@@ -32,7 +32,7 @@ Nothing is thread-safe: a context and everything made from it are used from one 
 A context represents an instance of the graphics system and owns the global state associated with that instance.
 
 ### The 3D scene
-The library is structured around 3D scenes. Each scene contains any number of cameras and entities, and holds them weakly: what its owner lets go of leaves the scene. A camera represents a viewpoint in the 3D world, while an entity represents something that can be rendered in the scene.
+The library is structured around 3D scenes. Each scene contains any number of cameras and entities, and holds them weakly: what its owner lets go of leaves the scene. A camera represents a viewpoint in the 3D world, while an entity represents something that can be rendered in the scene. A uniform set on a scene, an array of vec4 among them, reaches every material it draws whose shader declares it, and a material's own value for the name wins.
 
 ### Profiles
 A profile holds a context to a target's limits: the largest texture, whether textures may be any size, how many uniforms and attributes a shader may have. Hold a development build to the smallest device it will run on, and what would fail there throws on the development machine instead.
@@ -44,7 +44,7 @@ A profile holds a context to a target's limits: the largest texture, whether tex
 The library consumes texture data as raw pixel data in formats such as 32-bit RGBA. It provides a PNG decoder in its `ext` headers, both as a convenience and as a reference for integrating other image decoders.
 
 #### `model_data`
-Vertex data is consumed as a list of floating-point values representing vertex attributes, indexed or not. Vertex data is used to construct models, which provide the geometry used to give entities their appearance in a scene. `ext` reads glTF documents into it.
+Vertex data is consumed as a list of floating-point values representing vertex attributes, indexed or not. Vertex data is used to construct models, which provide the geometry used to give entities their appearance in a scene. An attribute worked out once a model is built is added to it with `add_attribute`. `ext` reads glTF documents into it.
 
 #### Decoders
 The decoders in `ext` read PNG, glTF, Aseprite sheets, BVH motion and TrueType or OpenType fonts. Each takes bytes, never a file name, and each is safe on a hostile file: what it cannot read is refused with `gdk::graphics::exception`, rather than read past or followed without end. Each has a fuzzer in `data/fuzz`.

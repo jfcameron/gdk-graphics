@@ -40,12 +40,38 @@ model_data model_data::make_quad() {
 static constexpr auto COMPONENTS_PER_2D_ATTRIBUTE(2);
 static constexpr auto COMPONENTS_PER_3D_ATTRIBUTE(3);
 
+static std::size_t whole_vertices(const std::string_view aName, const attribute_data &aData) {
+    const auto width = aData.number_of_components_per_attribute();
+
+    if (!width || aData.components().size() % width)
+        throw exception(std::string("model_data: attribute \"").append(aName).append("\" has ")
+            .append(std::to_string(aData.components().size())).append(" components, which is not a whole number of ")
+            .append(std::to_string(width)).append("-component vertices"));
+
+    return aData.number_of_attributes_in_component_data();
+}
+
 attribute_data &model_data::get_attribute_data(std::string_view aAttributeName) {
     auto result(m_Attributes.find(aAttributeName));
     
     if (result == m_Attributes.end()) throw exception("attribute not present");
 
     return result->second;
+}
+
+void model_data::add_attribute(std::string aName, attribute_data aData) {
+    const auto vertices = whole_vertices(aName, aData);
+
+    if (m_Attributes.contains(aName))
+        throw exception(std::string("model_data: the model has an attribute \"").append(aName).append("\" already"));
+
+    if (!m_Attributes.empty() && vertices != m_VertexCount)
+        throw exception(std::string("model_data: attribute \"").append(aName).append("\" describes ")
+            .append(std::to_string(vertices)).append(" vertices, and the model has ")
+            .append(std::to_string(m_VertexCount)));
+
+    m_Attributes.emplace(std::move(aName), std::move(aData));
+    m_VertexCount = vertices;
 }
 
 void model_data::overwrite(const size_t aIndex, const model_data &aOtherVertexData) {
@@ -151,17 +177,12 @@ model_data::model_data(attribute_collection_type &&aAttributeData) {
     std::optional<std::size_t> vertices;
 
     for (const auto &[name, data] : aAttributeData) {
-        const auto width = data.number_of_components_per_attribute();
+        const auto count = whole_vertices(name, data);
 
-        if (!width || data.components().size() % width)
-            throw exception(std::string("model_data: attribute \"").append(name).append("\" has ")
-                .append(std::to_string(data.components().size())).append(" components, which is not a whole number of ")
-                .append(std::to_string(width)).append("-component vertices"));
-
-        if (vertices && *vertices != data.number_of_attributes_in_component_data())
+        if (vertices && *vertices != count)
             throw exception("model_data: every attribute must describe the same number of vertices");
 
-        vertices = data.number_of_attributes_in_component_data();
+        vertices = count;
     }
 
     m_Attributes = std::move(aAttributeData);

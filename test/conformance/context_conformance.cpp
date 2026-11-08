@@ -174,6 +174,11 @@ TEST_CASE("conformance, a scene draws what it holds, and stops when it is taken 
 
     pScene->set_float("_Time", 1);
 
+    const std::array<vector4_type, 3> rows{vector4_type{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
+    pScene->set_vector4_array("_Vector4s", rows);
+    pScene->set_vector4_array("_Vector4s", std::span<const vector4_type>(rows).first(1));
+    pScene->set_vector4_array("_Empty", {});
+
     pScene->draw({64, 64});
 
     SECTION("a hidden entity, and the scene again") {

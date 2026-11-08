@@ -448,6 +448,10 @@ void null_scene::set_integer(const std::string_view aName, int aValue) {
     mIntegers[std::string(aName)] = aValue;
 }
 
+void null_scene::set_vector4_array(const std::string_view aName, const std::span<const vector4_type> aValue) {
+    mVector4Arrays[std::string(aName)].assign(aValue.begin(), aValue.end());
+}
+
 std::optional<float> null_scene::float_at(std::string_view aName) const {
     const auto found = mFloats.find(aName);
 
@@ -464,6 +468,12 @@ std::optional<vector4_type> null_scene::vector4_at(std::string_view aName) const
     const auto found = mVector4s.find(aName);
 
     return found == mVector4s.end() ? std::optional<vector4_type>() : found->second;
+}
+
+std::optional<std::vector<vector4_type>> null_scene::vector4_array_at(std::string_view aName) const {
+    const auto found = mVector4Arrays.find(aName);
+
+    return found == mVector4Arrays.end() ? std::optional<std::vector<vector4_type>>() : found->second;
 }
 
 std::size_t null_scene::entity_count() const { return alive(mEntities).size(); }

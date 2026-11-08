@@ -345,10 +345,12 @@ namespace gdk::graphics {
         virtual void set_vector4(const std::string_view aName, vector4_type aValue) override;
         virtual void set_vector4(const std::string_view aName, const color &aValue) override;
         virtual void set_integer(const std::string_view aName, int aValue) override;
+        virtual void set_vector4_array(const std::string_view aName, std::span<const vector4_type> aValue) override;
 
         [[nodiscard]] std::optional<float> float_at(std::string_view aName) const;
         [[nodiscard]] std::optional<vector3_type> vector3_at(std::string_view aName) const;
         [[nodiscard]] std::optional<vector4_type> vector4_at(std::string_view aName) const;
+        [[nodiscard]] std::optional<std::vector<vector4_type>> vector4_array_at(std::string_view aName) const;
 
         [[nodiscard]] std::size_t entity_count() const;
 
@@ -371,6 +373,7 @@ namespace gdk::graphics {
         std::map<std::string, vector3_type, std::less<>> mVector3s;
         std::map<std::string, vector4_type, std::less<>> mVector4s;
         std::map<std::string, int, std::less<>> mIntegers;
+        std::map<std::string, std::vector<vector4_type>, std::less<>> mVector4Arrays;
 
         mutable std::size_t mDrawCount{0};
         mutable intvector2_type mLastFrameBufferSize{0, 0};

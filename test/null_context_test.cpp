@@ -101,6 +101,27 @@ TEST_CASE("a null scene remembers what is in it", "[null_context][scene]")
         REQUIRE(pScene->draw_count() == 2);
         REQUIRE(pScene->last_frame_buffer_size().x == 800);
     }
+
+    SECTION("a vec4 array comes back as a copy of what was given, the latest whole")
+    {
+        std::vector<vector4_type> shadows{{1, 2, 3, 4}, {5, 6, 7, 8}};
+
+        pScene->set_vector4_array("_Shadow", shadows);
+        shadows[0].x = 9;
+
+        const auto stored = pScene->vector4_array_at("_Shadow");
+
+        REQUIRE(stored.has_value());
+        REQUIRE(stored->size() == 2);
+        REQUIRE(stored->at(0).x == 1);
+        REQUIRE(stored->at(1).w == 8);
+
+        pScene->set_vector4_array("_Shadow", std::span<const vector4_type>(shadows).first(1));
+
+        REQUIRE(pScene->vector4_array_at("_Shadow")->size() == 1);
+        REQUIRE(pScene->vector4_array_at("_Shadow")->at(0).x == 9);
+        REQUIRE_FALSE(pScene->vector4_array_at("_NotSet").has_value());
+    }
 }
 
 TEST_CASE("a null camera remembers its projection and where it was put", "[null_context][camera]")
