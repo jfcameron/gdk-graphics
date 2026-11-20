@@ -15,6 +15,7 @@
 #include <gdk/graphics/texture.h>
 #include <gdk/graphics/texture_camera.h>
 #include <gdk/graphics/texture_data.h>
+#include <gdk/graphics/volume_texture.h>
 
 #include <array>
 #include <span>
@@ -31,6 +32,13 @@ namespace {
     [[nodiscard]] texture_data::view white_view() {
         return {.width = 4, .height = 4, .format = texture::format::rgba, .data = WHITE.data()};
     }
+
+    const std::vector<texture_data::channel_type> WHITE_VOLUME(4 * 4 * 4 * 4, 0xFF);
+
+    [[nodiscard]] texture_data::volume_view white_volume() {
+        return {.width = 4, .height = 4, .depth = 4, .format = volume_texture::format::rgba,
+            .data = WHITE_VOLUME.data()};
+    }
 }
 
 TEST_CASE("conformance, every factory makes what it promises", "[conformance]") {
@@ -46,6 +54,9 @@ TEST_CASE("conformance, every factory makes what it promises", "[conformance]") 
     REQUIRE(pContext->make_model(model::usage_hint::upload_once, model_data::make_quad()));
     REQUIRE(pContext->make_texture());
     REQUIRE(pContext->make_texture(white_view()));
+    REQUIRE(pContext->make_volume_texture(white_volume()));
+    REQUIRE(pContext->make_volume_texture(white_volume(), volume_texture::wrap_mode::clamped,
+        volume_texture::wrap_mode::repeat, volume_texture::wrap_mode::mirrored, volume_texture::filter_mode::smooth));
 
     const auto pShader = pContext->make_alpha_cutoff_shader();
 
@@ -287,6 +298,71 @@ TEST_CASE("conformance, a texture patch must fit the texture and share its forma
     }
 }
 
+TEST_CASE("conformance, a volume patch must fit the volume and share its format", "[conformance][texture]") {
+    INFO("implementation " << implementation());
+
+    const auto pContext = make_context();
+
+    const auto pVolume = pContext->make_volume_texture(white_volume(), volume_texture::wrap_mode::clamped,
+        volume_texture::wrap_mode::clamped, volume_texture::wrap_mode::clamped);
+
+    const std::vector<texture_data::channel_type> rgba(2 * 2 * 2 * 4, 0x80), grey(2 * 2 * 2, 0x80);
+
+    const texture_data::volume_view corner{.width = 2, .height = 2, .depth = 2, .format = volume_texture::format::rgba,
+        .data = rgba.data()};
+
+    REQUIRE_NOTHROW(pVolume->update_data(corner, 2, 2, 2));
+
+    SECTION("a patch reaching past an edge is refused") {
+        REQUIRE_THROWS_AS(pVolume->update_data(corner, 3, 2, 2), exception);
+        REQUIRE_THROWS_AS(pVolume->update_data(corner, 2, 3, 2), exception);
+        REQUIRE_THROWS_AS(pVolume->update_data(corner, 2, 2, 3), exception);
+    }
+
+    SECTION("a patch in another format is refused") {
+        REQUIRE_THROWS_AS(pVolume->update_data({.width = 2, .height = 2, .depth = 2,
+            .format = volume_texture::format::grey, .data = grey.data()}, 0, 0, 0), exception);
+    }
+
+    SECTION("the whole volume is filled in again") {
+        REQUIRE_NOTHROW(pVolume->update_data(white_volume()));
+        REQUIRE_NOTHROW(pVolume->update_data(corner, 0, 0, 0));
+    }
+}
+
+TEST_CASE("conformance, a material holds a texture or a volume under a name, and draws", "[conformance][material]") {
+    INFO("implementation " << implementation());
+
+    const auto pContext = make_context();
+    const auto pScene = pContext->make_scene();
+    const auto pCamera = pContext->make_camera();
+    const auto pMaterial = pContext->make_material(pContext->make_alpha_cutoff_shader());
+
+    pMaterial->set_texture("_Texture", pContext->make_texture(white_view()));
+
+    const auto pEntity = pContext->make_entity(pContext->make_cube_model(), pMaterial);
+
+    pScene->add(pCamera);
+    pScene->add(pEntity);
+
+    pMaterial->set_volume_texture("_Volume", pContext->make_volume_texture(white_volume()));
+
+    REQUIRE_NOTHROW(pScene->draw({64, 64}));
+
+    SECTION("a texture of the name replaces the volume, and a volume the texture") {
+        pMaterial->set_texture("_Volume", pContext->make_texture(white_view()));
+        pMaterial->set_volume_texture("_Volume", pContext->make_volume_texture(white_volume()));
+
+        REQUIRE_NOTHROW(pScene->draw({64, 64}));
+    }
+
+    SECTION("a null volume unsets the name") {
+        pMaterial->set_volume_texture("_Volume", nullptr);
+
+        REQUIRE_NOTHROW(pScene->draw({64, 64}));
+    }
+}
+
 TEST_CASE("conformance, a material given a null texture unsets it, and draws", "[conformance][material]") {
     INFO("implementation " << implementation());
 
@@ -311,6 +387,7 @@ TEST_CASE("conformance, a material is copied only from one of the context's own"
 
     struct foreign final : material {
         void set_texture(std::string_view, texture_ptr_type) override {}
+        void set_volume_texture(std::string_view, volume_texture_ptr_type) override {}
         void set_float(std::string_view, float) override {}
         void set_vector2(std::string_view, vector2_type) override {}
         void set_vector3(std::string_view, vector3_type) override {}

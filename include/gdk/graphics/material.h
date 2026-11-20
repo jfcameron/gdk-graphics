@@ -13,6 +13,7 @@
 
 namespace gdk::graphics {
     class texture;
+    class volume_texture;
 
     /// \brief decides how models using the material should be drawn.
     ///
@@ -39,8 +40,18 @@ namespace gdk::graphics {
         /// \brief textures can be shared among many materials.
         using texture_ptr_type = std::shared_ptr<gdk::graphics::texture>;
 
+        /// \brief volume textures can be shared among many materials.
+        using volume_texture_ptr_type = std::shared_ptr<gdk::graphics::volume_texture>;
+
         /// \brief assigns a texture to the material, which shares it; a null texture unsets the name
+        ///
+        /// A name holds one texture of either kind: a texture replaces a volume texture of the same name.
         virtual void set_texture(const std::string_view aName, texture_ptr_type aTexturePointer) = 0;
+
+        /// \brief assigns a volume texture to the material, which shares it; a null volume unsets the name
+        ///
+        /// A name holds one texture of either kind: a volume texture replaces a texture of the same name.
+        virtual void set_volume_texture(const std::string_view aName, volume_texture_ptr_type aVolumePointer) = 0;
 
         /// \brief assigns a float to the material.
         virtual void set_float(const std::string_view aName, float aValue) = 0;

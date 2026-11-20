@@ -40,6 +40,13 @@ namespace {
         return texture_data::channel_data(aView.data,
             aView.data + aView.width * aView.height * channels_of(aView.format));
     }
+
+    [[nodiscard]] texture_data::channel_data copy_of(const texture_data::volume_view &aView) {
+        if (!aView.data) return {};
+
+        return texture_data::channel_data(aView.data,
+            aView.data + aView.width * aView.height * aView.depth * channels_of(aView.format));
+    }
 }
 
 null_texture::null_texture(const texture_data::view &aView, const wrap_mode aU, const wrap_mode aV)
@@ -101,6 +108,54 @@ std::size_t null_texture::upload_count() const { return mUploadCount; }
 
 const texture_data::channel_data &null_texture::data() const { return mData; }
 
+null_volume_texture::null_volume_texture(const texture_data::volume_view &aView)
+: mWidth(aView.width)
+, mHeight(aView.height)
+, mDepth(aView.depth)
+, mUploadCount(1)
+, mChannels(channels_of(aView.format))
+, mFormat(aView.format)
+, mData(copy_of(aView))
+{}
+
+void null_volume_texture::update_data(const texture_data::volume_view &aView) {
+    mWidth = aView.width;
+    mHeight = aView.height;
+    mDepth = aView.depth;
+    mChannels = channels_of(aView.format);
+    mFormat = aView.format;
+    mData = copy_of(aView);
+
+    ++mUploadCount;
+}
+
+void null_volume_texture::update_data(const texture_data::volume_view &aView, const std::size_t aOffsetX,
+    const std::size_t aOffsetY, const std::size_t aOffsetZ) {
+    check_patch(aView, aOffsetX, aOffsetY, aOffsetZ, mWidth, mHeight, mDepth, mFormat);
+
+    if (aView.data && mData.size() == mWidth * mHeight * mDepth * mChannels) {
+        for (std::size_t slice = 0; slice < aView.depth; ++slice)
+            for (std::size_t row = 0; row < aView.height; ++row)
+                for (std::size_t column = 0; column < aView.width; ++column)
+                    for (std::size_t channel = 0; channel < mChannels; ++channel)
+                        mData[(((aOffsetZ + slice) * mHeight + aOffsetY + row) * mWidth + aOffsetX + column)
+                            * mChannels + channel]
+                            = aView.data[((slice * aView.height + row) * aView.width + column) * mChannels + channel];
+    }
+
+    ++mUploadCount;
+}
+
+std::size_t null_volume_texture::width() const { return mWidth; }
+
+std::size_t null_volume_texture::height() const { return mHeight; }
+
+std::size_t null_volume_texture::depth() const { return mDepth; }
+
+std::size_t null_volume_texture::upload_count() const { return mUploadCount; }
+
+const texture_data::channel_data &null_volume_texture::data() const { return mData; }
+
 null_model::null_model(const usage_hint aUsage, const model_data &aModelData) {
     upload(aUsage, aModelData);
 }
@@ -135,6 +190,8 @@ null_material::null_material(const_shader_ptr_type pShader, const render_mode aR
 void null_material::set_texture(const std::string_view aName, texture_ptr_type aValue) {
     const std::string name(aName);
 
+    mVolumeTextures.erase(name);
+
     if (!aValue) {
         mTextures.erase(name);
         mNames.erase(name);
@@ -143,6 +200,22 @@ void null_material::set_texture(const std::string_view aName, texture_ptr_type a
     }
 
     mTextures[name] = std::move(aValue);
+    mNames.insert(name);
+}
+
+void null_material::set_volume_texture(const std::string_view aName, volume_texture_ptr_type aValue) {
+    const std::string name(aName);
+
+    mTextures.erase(name);
+
+    if (!aValue) {
+        mVolumeTextures.erase(name);
+        mNames.erase(name);
+
+        return;
+    }
+
+    mVolumeTextures[name] = std::move(aValue);
     mNames.insert(name);
 }
 
@@ -224,6 +297,12 @@ texture_ptr_type null_material::texture_at(std::string_view aName) const {
     const auto found = mTextures.find(aName);
 
     return found == mTextures.end() ? nullptr : found->second;
+}
+
+volume_texture_ptr_type null_material::volume_texture_at(std::string_view aName) const {
+    const auto found = mVolumeTextures.find(aName);
+
+    return found == mVolumeTextures.end() ? nullptr : found->second;
 }
 
 std::vector<std::string> null_material::uniforms() const {
@@ -592,6 +671,17 @@ texture_ptr_type null_context::make_texture(const texture_data::view &aView,
 }
 
 std::size_t null_context::texture_count() const { return mTextureCount; }
+
+volume_texture_ptr_type null_context::make_volume_texture(const texture_data::volume_view &aView,
+    const volume_texture::wrap_mode, const volume_texture::wrap_mode, const volume_texture::wrap_mode,
+    const volume_texture::filter_mode) {
+    ++mResourcesMade;
+    ++mVolumeTextureCount;
+
+    return std::make_shared<null_volume_texture>(aView);
+}
+
+std::size_t null_context::volume_texture_count() const { return mVolumeTextureCount; }
 
 texture_ptr_type null_context::make_texture() {
     ++mResourcesMade;

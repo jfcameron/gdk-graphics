@@ -30,6 +30,7 @@ namespace gdk::graphics {
 
         using graphics::context::make_material;
         using graphics::context::make_texture;
+        using graphics::context::make_volume_texture;
 
         [[nodiscard]] virtual scene_ptr_type make_scene() override;
         [[nodiscard]] virtual screen_camera_ptr_type make_camera() override;
@@ -61,6 +62,15 @@ namespace gdk::graphics {
 
         [[nodiscard]] std::size_t texture_count() const;
 
+        [[nodiscard]] virtual volume_texture_ptr_type make_volume_texture(
+            const texture_data::volume_view &aVolumeDataView,
+            const volume_texture::wrap_mode aWrapModeU,
+            const volume_texture::wrap_mode aWrapModeV,
+            const volume_texture::wrap_mode aWrapModeW,
+            const volume_texture::filter_mode aFilterMode) override;
+
+        [[nodiscard]] std::size_t volume_texture_count() const;
+
         [[nodiscard]] virtual model_ptr_type make_cube_model() const override;
         [[nodiscard]] virtual model_ptr_type make_sphere_model() const override;
 
@@ -83,6 +93,7 @@ namespace gdk::graphics {
         shader_check_type mShaderCheck;
 
         std::size_t mTextureCount{0};
+        std::size_t mVolumeTextureCount{0};
 
         mutable std::size_t mResourcesMade{0};
 
@@ -134,6 +145,33 @@ namespace gdk::graphics {
         wrap_mode mWrapV{wrap_mode::repeat};
     };
 
+    class null_volume_texture final : public volume_texture {
+    public:
+        explicit null_volume_texture(const texture_data::volume_view &aView);
+
+        virtual void update_data(const texture_data::volume_view &aView) override;
+
+        virtual void update_data(const texture_data::volume_view &aView, const std::size_t aOffsetX,
+            const std::size_t aOffsetY, const std::size_t aOffsetZ) override;
+
+        [[nodiscard]] std::size_t width() const;
+        [[nodiscard]] std::size_t height() const;
+        [[nodiscard]] std::size_t depth() const;
+
+        [[nodiscard]] std::size_t upload_count() const;
+
+        [[nodiscard]] const texture_data::channel_data &data() const;
+
+    private:
+        std::size_t mWidth{0};
+        std::size_t mHeight{0};
+        std::size_t mDepth{0};
+        std::size_t mUploadCount{0};
+        std::size_t mChannels{0};
+        std::optional<format> mFormat;
+        texture_data::channel_data mData;
+    };
+
     class null_model final : public model {
     public:
         null_model() = default;
@@ -166,6 +204,7 @@ namespace gdk::graphics {
             const face_culling_mode aFaceCullingMode = face_culling_mode::none);
 
         virtual void set_texture(const std::string_view aName, texture_ptr_type aValue) override;
+        virtual void set_volume_texture(const std::string_view aName, volume_texture_ptr_type aValue) override;
         virtual void set_float(const std::string_view aName, float aValue) override;
         virtual void set_vector2(const std::string_view aName, vector2_type aValue) override;
         virtual void set_vector3(const std::string_view aName, vector3_type aValue) override;
@@ -184,6 +223,7 @@ namespace gdk::graphics {
         [[nodiscard]] std::optional<vector4_type> vector4_at(std::string_view aName) const;
         [[nodiscard]] std::optional<std::vector<vector4_type>> vector4_array_at(std::string_view aName) const;
         [[nodiscard]] texture_ptr_type texture_at(std::string_view aName) const;
+        [[nodiscard]] volume_texture_ptr_type volume_texture_at(std::string_view aName) const;
 
         [[nodiscard]] std::vector<std::string> uniforms() const;
 
@@ -198,6 +238,7 @@ namespace gdk::graphics {
         std::map<std::string, vector4_type, std::less<>> mVector4s;
         std::map<std::string, std::vector<vector4_type>, std::less<>> mVector4Arrays;
         std::map<std::string, texture_ptr_type, std::less<>> mTextures;
+        std::map<std::string, volume_texture_ptr_type, std::less<>> mVolumeTextures;
         std::set<std::string> mNames;
     };
 

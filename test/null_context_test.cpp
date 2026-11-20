@@ -448,3 +448,96 @@ TEST_CASE("a context reports the largest texture its device can make", "[null_co
 
     REQUIRE(pContext->limits().texture_size >= 2048);
 }
+
+TEST_CASE("a null volume texture remembers its size and every upload", "[null_context][texture]")
+{
+    const auto pContext = null_context::make();
+
+    const std::vector<texture_data::channel_type> texels(4 * 4 * 4 * 2, 0);
+
+    const texture_data::volume_view view{
+        .width = 4, .height = 4, .depth = 4, .format = volume_texture::format::rg, .data = texels.data()};
+
+    const auto pVolume = std::static_pointer_cast<null_volume_texture>(pContext->make_volume_texture(view));
+
+    REQUIRE(pContext->volume_texture_count() == 1);
+    REQUIRE(pVolume->width() == 4);
+    REQUIRE(pVolume->height() == 4);
+    REQUIRE(pVolume->depth() == 4);
+    REQUIRE(pVolume->upload_count() == 1);
+    REQUIRE(pVolume->data() == texels);
+
+    SECTION("a full update changes the size")
+    {
+        const std::vector<texture_data::channel_type> deeper(4 * 4 * 16 * 2, 0);
+
+        pVolume->update_data({
+            .width = 4, .height = 4, .depth = 16, .format = volume_texture::format::rg, .data = deeper.data()});
+
+        REQUIRE(pVolume->depth() == 16);
+        REQUIRE(pVolume->upload_count() == 2);
+    }
+
+    SECTION("**a box lands where the view's layout puts it**: x fastest, then y, then z")
+    {
+        std::vector<texture_data::channel_type> counting(2 * 2 * 2 * 2);
+
+        for (std::size_t i = 0; i < counting.size(); ++i)
+            counting[i] = static_cast<texture_data::channel_type>(i + 1);
+
+        pVolume->update_data({
+            .width = 2, .height = 2, .depth = 2, .format = volume_texture::format::rg, .data = counting.data()},
+            1, 2, 2);
+
+        const auto &data = pVolume->data();
+        const auto at = [&data](const std::size_t aX, const std::size_t aY, const std::size_t aZ, const std::size_t aChannel) {
+            return data[((aZ * 4 + aY) * 4 + aX) * 2 + aChannel];
+        };
+
+        REQUIRE(at(1, 2, 2, 0) == 1);
+        REQUIRE(at(2, 2, 2, 1) == 4);
+        REQUIRE(at(1, 3, 2, 0) == 5);
+        REQUIRE(at(2, 3, 2, 1) == 8);
+        REQUIRE(at(1, 2, 3, 0) == 9);
+        REQUIRE(at(2, 3, 3, 1) == 16);
+        REQUIRE(at(0, 2, 2, 0) == 0);
+        REQUIRE(at(1, 2, 1, 0) == 0);
+        REQUIRE(pVolume->upload_count() == 2);
+    }
+}
+
+TEST_CASE("a null material holds one texture of either kind under a name", "[null_context][material]")
+{
+    const auto pContext = null_context::make();
+
+    const std::vector<texture_data::channel_type> texels(4 * 4 * 4 * 4, 0);
+
+    const auto pTexture = pContext->make_texture({.width = 4, .height = 4, .format = texture::format::rgba,
+        .data = texels.data()});
+    const auto pVolume = pContext->make_volume_texture({.width = 4, .height = 4, .depth = 4,
+        .format = volume_texture::format::rgba, .data = texels.data()});
+
+    null_material material;
+
+    material.set_texture("_Field", pTexture);
+    material.set_volume_texture("_Field", pVolume);
+
+    REQUIRE(material.volume_texture_at("_Field") == pVolume);
+    REQUIRE(material.texture_at("_Field") == nullptr);
+
+    SECTION("a texture replaces the volume")
+    {
+        material.set_texture("_Field", pTexture);
+
+        REQUIRE(material.texture_at("_Field") == pTexture);
+        REQUIRE(material.volume_texture_at("_Field") == nullptr);
+    }
+
+    SECTION("a null volume unsets the name")
+    {
+        material.set_volume_texture("_Field", nullptr);
+
+        REQUIRE(material.volume_texture_at("_Field") == nullptr);
+        REQUIRE(material.uniforms().empty());
+    }
+}

@@ -16,6 +16,7 @@ namespace gdk::graphics {
     class shader_program;
     class texture;
     class texture_camera;
+    class volume_texture;
 
     class context;
 
@@ -31,6 +32,7 @@ namespace gdk::graphics {
     using shader_ptr_type = std::shared_ptr<shader_program>;
     using texture_camera_ptr_type = std::shared_ptr<texture_camera>;
     using texture_ptr_type = std::shared_ptr<texture>;
+    using volume_texture_ptr_type = std::shared_ptr<volume_texture>;
 
     using const_context_ptr_type = std::shared_ptr<const graphics::context>;
     using const_entity_ptr_type = std::shared_ptr<const entity>;
@@ -41,6 +43,7 @@ namespace gdk::graphics {
     using const_shader_ptr_type = std::shared_ptr<const shader_program>;
     using const_texture_camera_ptr_type = std::shared_ptr<const texture_camera>;
     using const_texture_ptr_type = std::shared_ptr<const texture>;
+    using const_volume_texture_ptr_type = std::shared_ptr<const volume_texture>;
 ///@}
 }
 

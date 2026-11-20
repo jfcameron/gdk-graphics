@@ -30,6 +30,17 @@ namespace gdk::graphics::texture_data {
         texture_data::format format;     //!< format of the data
         const channel_type *data;   //!< ptr to the start of decoded texture data
     };
+
+    /// \brief a view of a volume's channel data: rows of texels along x, rows stacked along y into slices, slices
+    /// stacked along z
+    /// \warning a view does not own its data.
+    struct volume_view {
+        std::size_t width;               //!< number of texels along x
+        std::size_t height;              //!< number of texels along y
+        std::size_t depth;               //!< number of texels along z
+        texture_data::format format;     //!< format of the data
+        const channel_type *data;        //!< ptr to the start of decoded volume data
+    };
 }
 
 #endif

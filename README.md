@@ -41,13 +41,16 @@ A profile holds a context to a target's limits: the largest texture, whether tex
 `gdk::graphics_data` is the data the interface draws, and decoders for it, usable without any context.
 
 #### `texture_data`
-The library consumes texture data as raw pixel data in formats such as 32-bit RGBA. It provides a PNG decoder in its `ext` headers, both as a convenience and as a reference for integrating other image decoders.
+The library consumes texture data as raw pixel data in formats such as 32-bit RGBA. It provides a PNG decoder in its `ext` headers, both as a convenience and as a reference for integrating other image decoders. A `volume_view` is the same for a volume: rows along x, stacked along y into slices, the slices stacked along z.
 
 #### `model_data`
 Vertex data is consumed as a list of floating-point values representing vertex attributes, indexed or not. Vertex data is used to construct models, which provide the geometry used to give entities their appearance in a scene. An attribute worked out once a model is built is added to it with `add_attribute`. `ext` reads glTF documents into it.
 
 #### Decoders
 The decoders in `ext` read PNG, glTF, Aseprite sheets, BVH motion and TrueType or OpenType fonts. Each takes bytes, never a file name, and each is safe on a hostile file: what it cannot read is refused with `gdk::graphics::exception`, rather than read past or followed without end. Each has a fuzzer in `data/fuzz`.
+
+### Volume textures
+A volume texture is a texture three indices deep: light filling a space, density, a grid of blocks. `make_volume_texture` makes one, `update_data` fills it again, whole or a box at a time, and a material holds it with `set_volume_texture`; a name holds one texture of either kind. How an implementation keeps a volume, the largest it makes and how its shaders read one are its own, as its shading language is: a 3D texture where its graphics API has them, or packed into a 2D texture where it has not.
 
 ### Text
 `ext::text_modeler` lays a string out with a font's glyphs into a model, drawing from a texture of the font's atlas, which several modelers can share.

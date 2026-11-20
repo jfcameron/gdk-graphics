@@ -15,6 +15,7 @@
 #include <gdk/graphics/shader_program.h>
 #include <gdk/graphics/texture.h>
 #include <gdk/graphics/texture_camera.h>
+#include <gdk/graphics/volume_texture.h>
 
 #include <memory>
 
@@ -90,6 +91,31 @@ namespace gdk::graphics {
 
             //! make an empty texture 
             [[nodiscard]] virtual texture_ptr_type make_texture() = 0;
+
+            /// \brief make a volume texture
+            /// \throws gdk::graphics::exception for a volume the implementation cannot make: the sizes it takes are
+            /// its own
+            [[nodiscard]] virtual volume_texture_ptr_type make_volume_texture(
+                const texture_data::volume_view &aVolumeDataView,
+                const volume_texture::wrap_mode aWrapModeU,
+                const volume_texture::wrap_mode aWrapModeV,
+                const volume_texture::wrap_mode aWrapModeW,
+                const volume_texture::filter_mode aFilterMode) = 0;
+
+            //! make a sharp volume texture
+            [[nodiscard]] volume_texture_ptr_type make_volume_texture(const texture_data::volume_view &aVolumeDataView,
+                const volume_texture::wrap_mode aWrapModeU, const volume_texture::wrap_mode aWrapModeV,
+                const volume_texture::wrap_mode aWrapModeW) {
+                return make_volume_texture(aVolumeDataView, aWrapModeU, aWrapModeV, aWrapModeW,
+                    volume_texture::filter_mode::sharp);
+            }
+
+            //! make a sharp volume texture that repeats
+            [[nodiscard]] volume_texture_ptr_type make_volume_texture(const texture_data::volume_view &aVolumeDataView) {
+                return make_volume_texture(aVolumeDataView, volume_texture::wrap_mode::repeat,
+                    volume_texture::wrap_mode::repeat, volume_texture::wrap_mode::repeat,
+                    volume_texture::filter_mode::sharp);
+            }
         ///@}
 
         /// \name special resources provided by the implementation
