@@ -311,6 +311,8 @@ const font::glyph *font::try_get(const char32_t aCodepoint) {
 
 const font::glyph &font::fallback() const { return m_pImpl->m_Fallback.glyph; }
 
+bool font::has(const char32_t aCodepoint) const { return m_pImpl->glyph_of(aCodepoint) != 0; }
+
 std::optional<font::atlas_region> font::atlas_changed_since(const size_t aGeneration) const {
     if (aGeneration < m_pImpl->m_LayoutGeneration) return {};
 

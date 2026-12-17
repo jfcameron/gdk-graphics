@@ -65,6 +65,10 @@ namespace gdk::graphics::ext {
         /// tofu where try_get() came back empty asks for it, rather than being handed it silently.
         [[nodiscard]] const glyph &fallback() const;
 
+        /// \brief whether the font has a glyph of its own for a codepoint: one it hasn't, try_get() draws as fallback()'s
+        /// box. Reads the font's tables alone; nothing is rasterised.
+        [[nodiscard]] bool has(char32_t aCodepoint) const;
+
         /// \brief empties the atlas back to the size it was constructed with.
         ///
         /// \warning every texture coordinate previously handed out becomes stale, exactly as when

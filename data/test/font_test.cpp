@@ -193,6 +193,19 @@ TEST_CASE("gdk::graphics::ext::font rasterises arbitrary codepoints on demand",
     }
 }
 
+TEST_CASE("gdk::graphics::ext::font says which codepoints it has glyphs of its own for", "[gdk::graphics::ext::font]") {
+    const auto data = load_a_font();
+
+    REQUIRE(data);
+
+    const font subject(*data, 32.f);
+
+    for (const char32_t codepoint : {U'H', U'\u3042', U'\u65e5', U'\U00020000'}) REQUIRE(subject.has(codepoint));
+
+    REQUIRE_FALSE(subject.has(U'\U0001F384'));
+    REQUIRE_FALSE(subject.has(U'\uFFFF'));
+}
+
 TEST_CASE("gdk::graphics::ext::font reports the metrics it was given",
     "[gdk::graphics::ext::font]") {
     const auto data = load_a_font();
