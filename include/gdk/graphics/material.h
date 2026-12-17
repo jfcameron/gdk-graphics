@@ -34,7 +34,8 @@ namespace gdk::graphics {
         enum class render_mode {
             opaque,      //!< no transparency
             transparent, //!< transparency
-            additive     //!< added to what is behind it, scaled by its alpha: light, a glow, a beam
+            additive,    //!< added to what is behind it, scaled by its alpha: light, a glow, a beam
+            behind       //!< drawn last, and only where something already drawn is nearer
         };
 
         /// \brief textures can be shared among many materials.
