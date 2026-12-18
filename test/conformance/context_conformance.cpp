@@ -84,6 +84,13 @@ TEST_CASE("conformance, every factory makes what it promises", "[conformance]") 
 
         REQUIRE(pSized);
         REQUIRE(pSized->color_texture());
+
+        for (const auto filter : {texture::filter_mode::sharp, texture::filter_mode::smooth}) {
+            const auto pConfigured = pContext->make_texture_camera({64, 32}, {.color_filter_mode = filter});
+
+            REQUIRE(pConfigured);
+            REQUIRE(pConfigured->color_texture());
+        }
     }
 }
 

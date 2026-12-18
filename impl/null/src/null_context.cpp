@@ -596,11 +596,8 @@ screen_camera_ptr_type null_context::make_camera() {
     return std::make_shared<null_camera>();
 }
 
-texture_camera_ptr_type null_context::make_texture_camera() {
-    return make_texture_camera({1024, 1024});
-}
-
-texture_camera_ptr_type null_context::make_texture_camera(const intvector2_type &aSize) {
+texture_camera_ptr_type null_context::make_texture_camera(const intvector2_type &aSize,
+    const texture_camera::config &) {
     if (aSize.x <= 0 || aSize.y <= 0) throw exception("null_context::make_texture_camera: a size must be positive");
 
     if (mProfile) check_texture(*mProfile, static_cast<std::size_t>(aSize.x), static_cast<std::size_t>(aSize.y), true);

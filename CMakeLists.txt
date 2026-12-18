@@ -69,6 +69,9 @@ add_library(gdkgraphics STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/font_texture.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/text_modeler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/utf8.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/wide_projection.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/wide_view.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/wide_view_sources.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/impl/null/src/null_context.cpp")
 
 add_library(gdk::graphics ALIAS gdkgraphics)

@@ -31,11 +31,19 @@ namespace gdk::graphics {
             //! makes a camera that draws to the screen
             [[nodiscard]] virtual screen_camera_ptr_type make_camera() = 0;
             
-            //! makes a texture_camera drawing into textures 1024 texels square
-            [[nodiscard]] virtual texture_camera_ptr_type make_texture_camera() = 0;
-
             /// \brief makes a texture_camera drawing into textures aSize texels across
-            [[nodiscard]] virtual texture_camera_ptr_type make_texture_camera(const intvector2_type &aSize) = 0;
+            [[nodiscard]] virtual texture_camera_ptr_type make_texture_camera(const intvector2_type &aSize,
+                const texture_camera::config &aConfig) = 0;
+
+            //! makes a texture_camera drawing into textures aSize texels across, read sharp
+            [[nodiscard]] texture_camera_ptr_type make_texture_camera(const intvector2_type &aSize) {
+                return make_texture_camera(aSize, {});
+            }
+
+            //! makes a texture_camera drawing into textures 1024 texels square, read sharp
+            [[nodiscard]] texture_camera_ptr_type make_texture_camera() {
+                return make_texture_camera({1024, 1024}, {});
+            }
            
             [[nodiscard]] virtual entity_ptr_type make_entity(
                 const const_model_ptr_type pModel, 

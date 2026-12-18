@@ -11,10 +11,13 @@ jfc_add_tests(
         "${CMAKE_CURRENT_LIST_DIR}/profile_test.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/text_modeler_test.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/utf8_test.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/wide_projection_test.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/wide_view_test.cpp"
 
     LIBRARIES
         gdkgraphics
-        gdkgraphics_conformance)
+        gdkgraphics_conformance
+        gdkgraphics_implementation)
 
 set_property(TARGET ${JFC_TEST_TARGET} PROPERTY CXX_EXTENSIONS OFF)
 

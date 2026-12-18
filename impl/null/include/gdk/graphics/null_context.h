@@ -30,12 +30,13 @@ namespace gdk::graphics {
 
         using graphics::context::make_material;
         using graphics::context::make_texture;
+        using graphics::context::make_texture_camera;
         using graphics::context::make_volume_texture;
 
         [[nodiscard]] virtual scene_ptr_type make_scene() override;
         [[nodiscard]] virtual screen_camera_ptr_type make_camera() override;
-        [[nodiscard]] virtual texture_camera_ptr_type make_texture_camera() override;
-        [[nodiscard]] virtual texture_camera_ptr_type make_texture_camera(const intvector2_type &aSize) override;
+        [[nodiscard]] virtual texture_camera_ptr_type make_texture_camera(const intvector2_type &aSize,
+            const texture_camera::config &aConfig) override;
 
         [[nodiscard]] virtual entity_ptr_type make_entity(const const_model_ptr_type pModel,
             const const_material_ptr_type pMaterial) override;
