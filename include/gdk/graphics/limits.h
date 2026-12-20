@@ -7,39 +7,38 @@
 #include <limits>
 
 namespace gdk::graphics {
-    /// \brief used to (optionally) enforce limits on graphical types used across graphics apis
-    ///
+    /// \brief the most of each thing a device takes, or a target a profile describes. Every graphics API has a
+    /// meaning for each; one an implementation does not restrict is UNRESTRICTED.
     struct limits final {
         //! no limit at all
         static constexpr std::size_t UNRESTRICTED = std::numeric_limits<std::size_t>::max();
 
-        //! the widest and tallest a texture may be, in texels (`GL_MAX_TEXTURE_SIZE`)
+        //! the widest and tallest a texture may be, in texels
         std::size_t texture_size = UNRESTRICTED;
 
-        /// \brief whether a texture may be other than a power of two wide and tall with any filter
-        /// and wrapping
-        ///
-        /// ES 2.0 and WebGL 1 take one only unmipmapped and clamped on both axes, which a
-        /// webgl1es2_texture made so is allowed whatever this says; anything repeating or mipmapped
-        /// must be a power of two there.
+        //! the longest edge a volume texture may have, in texels
+        std::size_t volume_size = UNRESTRICTED;
+
+        /// \brief whether a texture that repeats or reads mipmaps may be any size, rather than a power of two wide
+        /// and tall. One clamped on both axes and never mipmapped may always be any size.
         bool non_power_of_two_textures = true;
 
-        //! uniform vectors a vertex shader may declare (`GL_MAX_VERTEX_UNIFORM_VECTORS`)
+        //! the uniforms a vertex shader may declare, in vectors of 16 bytes
         std::size_t vertex_uniform_vectors = UNRESTRICTED;
 
-        //! uniform vectors a fragment shader may declare (`GL_MAX_FRAGMENT_UNIFORM_VECTORS`)
+        //! the uniforms a fragment shader may declare, in vectors of 16 bytes
         std::size_t fragment_uniform_vectors = UNRESTRICTED;
 
-        //! samplers a fragment shader may declare (`GL_MAX_TEXTURE_IMAGE_UNITS`)
-        std::size_t texture_units = UNRESTRICTED;
+        //! the textures a vertex shader may read
+        std::size_t vertex_textures = UNRESTRICTED;
 
-        //! samplers a vertex shader may declare (`GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS`)
-        std::size_t vertex_texture_units = UNRESTRICTED;
+        //! the textures a fragment shader may read
+        std::size_t fragment_textures = UNRESTRICTED;
 
-        //! attribute vectors a vertex shader, or a model, may have (`GL_MAX_VERTEX_ATTRIBS`)
+        //! the attributes a vertex shader, or a model, may have
         std::size_t vertex_attributes = UNRESTRICTED;
 
-        //! varying vectors between the stages (`GL_MAX_VARYING_VECTORS`)
+        //! the vectors a vertex shader may pass to a fragment shader
         std::size_t varying_vectors = UNRESTRICTED;
 
         [[nodiscard]] bool operator==(const limits &) const = default;
@@ -51,11 +50,12 @@ namespace gdk::graphics {
 
         limits out;
         out.texture_size = least(aLeft.texture_size, aRight.texture_size);
+        out.volume_size = least(aLeft.volume_size, aRight.volume_size);
         out.non_power_of_two_textures = aLeft.non_power_of_two_textures && aRight.non_power_of_two_textures;
         out.vertex_uniform_vectors = least(aLeft.vertex_uniform_vectors, aRight.vertex_uniform_vectors);
         out.fragment_uniform_vectors = least(aLeft.fragment_uniform_vectors, aRight.fragment_uniform_vectors);
-        out.texture_units = least(aLeft.texture_units, aRight.texture_units);
-        out.vertex_texture_units = least(aLeft.vertex_texture_units, aRight.vertex_texture_units);
+        out.vertex_textures = least(aLeft.vertex_textures, aRight.vertex_textures);
+        out.fragment_textures = least(aLeft.fragment_textures, aRight.fragment_textures);
         out.vertex_attributes = least(aLeft.vertex_attributes, aRight.vertex_attributes);
         out.varying_vectors = least(aLeft.varying_vectors, aRight.varying_vectors);
 

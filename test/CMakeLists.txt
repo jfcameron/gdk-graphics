@@ -36,6 +36,7 @@ jfc_add_tests(
         "${_gdk_graphics_data_tests}/png_test.cpp"
         "${_gdk_graphics_data_tests}/sprite_animation_test.cpp"
         "${_gdk_graphics_data_tests}/string_keyed_test.cpp"
+        "${_gdk_graphics_data_tests}/texture_data_test.cpp"
 
     LIBRARIES
         gdkgraphics_data)

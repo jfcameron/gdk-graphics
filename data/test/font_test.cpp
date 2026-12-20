@@ -88,7 +88,7 @@ TEST_CASE("gdk::graphics::ext::font", "[gdk::graphics::ext::font]") {
 
         REQUIRE(view.width == 512);
         REQUIRE(view.height == 512);
-        REQUIRE(view.format == texture_data::format::grey);
+        REQUIRE(view.format == texture_data::format::r);
         REQUIRE(view.data != nullptr);
     }
 

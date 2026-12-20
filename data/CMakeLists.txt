@@ -4,6 +4,7 @@ add_library(gdkgraphics_data STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/attribute_data.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/color.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/model_data.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/texture_data.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/animation/bvh.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/animation/ik.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ext/animation/profile.cpp"

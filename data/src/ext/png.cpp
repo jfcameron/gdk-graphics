@@ -13,17 +13,6 @@ using namespace gdk::graphics;
 using namespace gdk::graphics::texture_data;
 
 namespace {
-    [[nodiscard]] int channels_of(const texture_data::format aFormat) {
-        switch (aFormat) {
-            case texture_data::format::grey: return 1;
-            case texture_data::format::rg: return 2;
-            case texture_data::format::rgb: return 3;
-            case texture_data::format::rgba: return 4;
-        }
-
-        throw exception("make_from_png: an unknown texture format");
-    }
-
     [[nodiscard]] std::size_t big_endian_u32(const std::span<const encoded_byte> aBytes, const std::size_t aAt) {
         return (std::size_t{aBytes[aAt]} << 24) | (std::size_t{aBytes[aAt + 1]} << 16)
             | (std::size_t{aBytes[aAt + 2]} << 8) | std::size_t{aBytes[aAt + 3]};
@@ -57,7 +46,7 @@ namespace {
 
 std::pair<view, std::shared_ptr<channel_data>> gdk::graphics::ext::make_from_png(
     std::span<const encoded_byte> aPNGData, const texture_data::format aFormat) {
-    const auto channels = channels_of(aFormat);
+    const auto channels = static_cast<int>(channels_of(aFormat));
 
     if (aPNGData.empty()) throw exception("make_from_png: there is nothing to decode");
 

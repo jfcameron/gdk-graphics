@@ -349,7 +349,7 @@ texture_data::view font::atlas() const {
     return {
         m_pImpl->m_AtlasEdge,
         m_pImpl->m_AtlasEdge,
-        texture_data::format::grey,
+        texture_data::format::r,
         m_pImpl->m_Atlas.data()
     };
 }

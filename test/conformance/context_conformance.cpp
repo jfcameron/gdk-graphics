@@ -17,13 +17,18 @@
 #include <gdk/graphics/texture_data.h>
 #include <gdk/graphics/volume_texture.h>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <span>
 #include <vector>
 
 using namespace gdk::graphics;
 using gdk::graphics::conformance::implementation;
 using gdk::graphics::conformance::make_context;
+using gdk::graphics::conformance::read_texel;
+using gdk::graphics::conformance::read_texels;
+using gdk::graphics::conformance::read_volume_texels;
 
 namespace {
     //! four texels by four, opaque white, for a texture 
@@ -38,6 +43,41 @@ namespace {
     [[nodiscard]] texture_data::volume_view white_volume() {
         return {.width = 4, .height = 4, .depth = 4, .format = volume_texture::format::rgba,
             .data = WHITE_VOLUME.data()};
+    }
+
+    constexpr std::array FORMATS{texture::format::r, texture::format::rg, texture::format::rgb, texture::format::rgba};
+
+    //! aCount channels, none 0 or full, so that a channel a format has reads apart from one it has not
+    [[nodiscard]] texture_data::channel_data channels_from(const std::size_t aFirst, const std::size_t aCount) {
+        texture_data::channel_data out(aCount);
+
+        for (std::size_t i = 0; i < aCount; ++i)
+            out[i] = static_cast<texture_data::channel_type>(3 + (aFirst + 37 * i) % 250);
+
+        return out;
+    }
+
+    [[nodiscard]] std::vector<read_texel> as_read(const texture_data::channel_data &aChannels,
+        const texture_data::format aFormat) {
+        const auto channels = texture_data::channels_of(aFormat);
+
+        std::vector<read_texel> out;
+
+        for (std::size_t at = 0; at < aChannels.size(); at += channels) {
+            const auto rgba = texture_data::rgba_of(aFormat, std::span(aChannels).subspan(at, channels));
+
+            out.push_back({rgba[0], rgba[1], rgba[2], rgba[3]});
+        }
+
+        return out;
+    }
+
+    //! aTexels with the run from aAt replaced by aPatch's
+    [[nodiscard]] std::vector<read_texel> patched(std::vector<read_texel> aTexels, const std::size_t aAt,
+        const std::vector<read_texel> &aPatch) {
+        std::copy(aPatch.begin(), aPatch.end(), aTexels.begin() + static_cast<std::ptrdiff_t>(aAt));
+
+        return aTexels;
     }
 }
 
@@ -284,7 +324,7 @@ TEST_CASE("conformance, a texture patch must fit the texture and share its forma
     const auto pTexture = pContext->make_texture(white_view(), texture::wrap_mode::clamped,
         texture::wrap_mode::clamped);
 
-    const std::vector<texture_data::channel_type> rgba(2 * 2 * 4, 0x80), grey(2 * 2, 0x80);
+    const std::vector<texture_data::channel_type> rgba(2 * 2 * 4, 0x80), red(2 * 2, 0x80);
 
     const texture_data::view corner{.width = 2, .height = 2, .format = texture::format::rgba, .data = rgba.data()};
 
@@ -297,7 +337,7 @@ TEST_CASE("conformance, a texture patch must fit the texture and share its forma
 
     SECTION("a patch in another format is refused") {
         REQUIRE_THROWS_AS(pTexture->update_data(
-            {.width = 2, .height = 2, .format = texture::format::grey, .data = grey.data()}, 0, 0), exception);
+            {.width = 2, .height = 2, .format = texture::format::r, .data = red.data()}, 0, 0), exception);
     }
 
     SECTION("an empty texture has nothing to patch") {
@@ -313,7 +353,7 @@ TEST_CASE("conformance, a volume patch must fit the volume and share its format"
     const auto pVolume = pContext->make_volume_texture(white_volume(), volume_texture::wrap_mode::clamped,
         volume_texture::wrap_mode::clamped, volume_texture::wrap_mode::clamped);
 
-    const std::vector<texture_data::channel_type> rgba(2 * 2 * 2 * 4, 0x80), grey(2 * 2 * 2, 0x80);
+    const std::vector<texture_data::channel_type> rgba(2 * 2 * 2 * 4, 0x80), red(2 * 2 * 2, 0x80);
 
     const texture_data::volume_view corner{.width = 2, .height = 2, .depth = 2, .format = volume_texture::format::rgba,
         .data = rgba.data()};
@@ -328,12 +368,95 @@ TEST_CASE("conformance, a volume patch must fit the volume and share its format"
 
     SECTION("a patch in another format is refused") {
         REQUIRE_THROWS_AS(pVolume->update_data({.width = 2, .height = 2, .depth = 2,
-            .format = volume_texture::format::grey, .data = grey.data()}, 0, 0, 0), exception);
+            .format = volume_texture::format::r, .data = red.data()}, 0, 0, 0), exception);
     }
 
     SECTION("the whole volume is filled in again") {
         REQUIRE_NOTHROW(pVolume->update_data(white_volume()));
         REQUIRE_NOTHROW(pVolume->update_data(corner, 0, 0, 0));
+    }
+}
+
+TEST_CASE("conformance, a shader reads a channel a texture's format has not as 0, and an alpha it has not as full",
+    "[conformance][texture]") {
+    INFO("implementation " << implementation());
+
+    const auto pContext = make_context();
+
+    constexpr std::size_t WIDTH = 3, HEIGHT = 2;
+
+    for (const auto format : FORMATS) {
+        const auto channels = texture_data::channels_of(format);
+
+        INFO("a format of " << channels << " channels");
+
+        const auto texels = channels_from(0, WIDTH * HEIGHT * channels);
+        const texture_data::view view{.width = WIDTH, .height = HEIGHT, .format = format, .data = texels.data()};
+
+        const auto pMade = pContext->make_texture(view, texture::wrap_mode::clamped, texture::wrap_mode::clamped);
+        const auto made = read_texels(*pContext, pMade, WIDTH, HEIGHT);
+
+        if (!made) {
+            WARN(implementation() << " draws nothing, so has nothing to read");
+
+            return;
+        }
+
+        REQUIRE(*made == as_read(texels, format));
+
+        const auto pGiven = pContext->make_texture(white_view(), texture::wrap_mode::clamped,
+            texture::wrap_mode::clamped);
+        pGiven->update_data(view);
+
+        REQUIRE(read_texels(*pContext, pGiven, WIDTH, HEIGHT).value() == as_read(texels, format));
+
+        const auto patch = channels_from(100, 2 * channels);
+        pMade->update_data({.width = 2, .height = 1, .format = format, .data = patch.data()}, 1, 1);
+
+        REQUIRE(read_texels(*pContext, pMade, WIDTH, HEIGHT).value()
+            == patched(as_read(texels, format), WIDTH + 1, as_read(patch, format)));
+    }
+}
+
+TEST_CASE("conformance, a shader reads a volume's channels as it reads a texture's", "[conformance][texture]") {
+    INFO("implementation " << implementation());
+
+    const auto pContext = make_context();
+
+    constexpr std::size_t EDGE = 4;
+
+    constexpr auto clamped = volume_texture::wrap_mode::clamped;
+
+    for (const auto format : FORMATS) {
+        const auto channels = texture_data::channels_of(format);
+
+        INFO("a format of " << channels << " channels");
+
+        const auto texels = channels_from(0, EDGE * EDGE * EDGE * channels);
+        const texture_data::volume_view view{.width = EDGE, .height = EDGE, .depth = EDGE, .format = format,
+            .data = texels.data()};
+
+        const auto pMade = pContext->make_volume_texture(view, clamped, clamped, clamped);
+        const auto made = read_volume_texels(*pContext, pMade, EDGE, EDGE, EDGE);
+
+        if (!made) {
+            WARN(implementation() << " draws nothing, so has nothing to read");
+
+            return;
+        }
+
+        REQUIRE(*made == as_read(texels, format));
+
+        const auto pGiven = pContext->make_volume_texture(white_volume(), clamped, clamped, clamped);
+        pGiven->update_data(view);
+
+        REQUIRE(read_volume_texels(*pContext, pGiven, EDGE, EDGE, EDGE).value() == as_read(texels, format));
+
+        const auto patch = channels_from(100, 2 * channels);
+        pMade->update_data({.width = 2, .height = 1, .depth = 1, .format = format, .data = patch.data()}, 1, 2, 3);
+
+        REQUIRE(read_volume_texels(*pContext, pMade, EDGE, EDGE, EDGE).value()
+            == patched(as_read(texels, format), 1 + 2 * EDGE + 3 * EDGE * EDGE, as_read(patch, format)));
     }
 }
 

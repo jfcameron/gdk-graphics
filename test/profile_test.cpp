@@ -23,16 +23,28 @@ namespace {
         profile out{"small_gpu", {}};
 
         out.most.texture_size = 64;
+        out.most.volume_size = 16;
         out.most.non_power_of_two_textures = false;
         out.most.vertex_uniform_vectors = 128;
         out.most.fragment_uniform_vectors = 16;
-        out.most.texture_units = 8;
-        out.most.vertex_texture_units = 0;
+        out.most.vertex_textures = 0;
+        out.most.fragment_textures = 8;
         out.most.vertex_attributes = 8;
         out.most.varying_vectors = 8;
 
         return out;
     }
+
+    struct voxels final {
+        std::vector<texture_data::channel_type> data;
+        texture_data::volume_view view;
+
+        voxels(const std::size_t aWidth, const std::size_t aHeight, const std::size_t aDepth)
+        : data(aWidth * aHeight * aDepth * 4, 255)
+        , view{.width = aWidth, .height = aHeight, .depth = aDepth, .format = texture::format::rgba,
+            .data = data.data()}
+        {}
+    };
 
     struct pixels final {
         std::vector<texture_data::channel_type> data;
@@ -70,6 +82,7 @@ namespace {
 
 TEST_CASE("**limits are unrestricted until a profile says otherwise**", "[profile]") {
     REQUIRE(limits{}.texture_size == limits::UNRESTRICTED);
+    REQUIRE(limits{}.volume_size == limits::UNRESTRICTED);
     REQUIRE(limits{}.non_power_of_two_textures);
 }
 
@@ -117,6 +130,26 @@ TEST_CASE("**a texture is held to the profile, when made and when given new data
         const pixels fine(16, 16);
 
         REQUIRE_NOTHROW(pTexture->update_data(fine.view));
+    }
+}
+
+TEST_CASE("**a volume is held to the profile, when made and when given new data**", "[profile][volume_texture]") {
+    const auto pContext = null_context::make(small_gpu());
+
+    REQUIRE(pContext->make_volume_texture(voxels(16, 4, 16).view));
+
+    SECTION("**one with an edge past the largest is refused, saying the limit**") {
+        REQUIRE_THROWS_WITH(pContext->make_volume_texture(voxels(16, 4, 17).view),
+            "small_gpu: a volume 16 by 4 by 17, past small_gpu's largest volume of 16 along each edge");
+        REQUIRE_THROWS_WITH(pContext->make_volume_texture(voxels(32, 1, 1).view),
+            Catch::Contains("largest volume of 16"));
+    }
+
+    SECTION("**one given new data past the largest is refused**, and keeps what it had") {
+        const auto pVolume = pContext->make_volume_texture(voxels(2, 2, 2).view);
+
+        REQUIRE_THROWS_WITH(pVolume->update_data(voxels(2, 20, 2).view), Catch::Contains("largest volume of 16"));
+        REQUIRE(std::static_pointer_cast<null_volume_texture>(pVolume)->height() == 2);
     }
 }
 

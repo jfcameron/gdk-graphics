@@ -39,6 +39,17 @@ void gdk::graphics::check_texture(const profile &aProfile, const std::size_t aWi
             + " tall is not a power of two, which " + aProfile.name + " requires");
 }
 
+void gdk::graphics::check_volume(const profile &aProfile, const std::size_t aWidth, const std::size_t aHeight,
+    const std::size_t aDepth) {
+    const auto most = aProfile.most.volume_size;
+
+    if (aWidth <= most && aHeight <= most && aDepth <= most) return;
+
+    throw exception(aProfile.name + ": a volume " + std::to_string(aWidth) + " by " + std::to_string(aHeight) + " by "
+        + std::to_string(aDepth) + ", past " + aProfile.name + "'s largest volume of " + std::to_string(most)
+        + " along each edge");
+}
+
 void gdk::graphics::check_model(const profile &aProfile, const model_data &aModel) {
     if (const auto has = aModel.attributes().size(); has > aProfile.most.vertex_attributes)
         throw exception(past_limit(aProfile, "a model's attributes", has, "vertex attributes",

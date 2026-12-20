@@ -33,7 +33,7 @@ TEST_CASE("make_from_png decodes to the format asked for, and says so", "[png]")
 
     SECTION("every other format, with as many channels as it has") {
         for (const auto &[format, channels] : {std::pair{texture_data::format::rgb, 3},
-            std::pair{texture_data::format::rg, 2}, std::pair{texture_data::format::grey, 1}}) {
+            std::pair{texture_data::format::rg, 2}, std::pair{texture_data::format::r, 1}}) {
             const auto [view, pData] = make_from_png(SMALL, format);
 
             REQUIRE(view.format == format);

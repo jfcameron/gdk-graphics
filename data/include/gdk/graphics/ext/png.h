@@ -18,6 +18,8 @@ namespace gdk::graphics::ext {
     ///
     /// PNG alone: no other image format is decoded. The size is read before anything is decoded, so a small file
     /// claiming a huge image is refused without the memory being asked for.
+    ///
+    /// Asked for r, the image's grey is red: its luminance, where it has colour. Asked for rg, green is its alpha.
     /// \warning the view does not own its data; the returned channel_data does, and must outlive it.
     /// \throws gdk::graphics::exception not a PNG, damaged, or past MOST_PNG_EDGE a side
     [[nodiscard]] std::pair<texture_data::view, std::shared_ptr<texture_data::channel_data>> make_from_png(

@@ -150,6 +150,8 @@ namespace gdk::graphics {
     public:
         explicit null_volume_texture(const texture_data::volume_view &aView);
 
+        void hold_to(std::shared_ptr<const profile> pProfile);
+
         virtual void update_data(const texture_data::volume_view &aView) override;
 
         virtual void update_data(const texture_data::volume_view &aView, const std::size_t aOffsetX,
@@ -171,6 +173,7 @@ namespace gdk::graphics {
         std::size_t mChannels{0};
         std::optional<format> mFormat;
         texture_data::channel_data mData;
+        std::shared_ptr<const profile> mProfile;
     };
 
     class null_model final : public model {

@@ -23,16 +23,7 @@ const std::string &null_shader::vertex_source() const { return mVertexSource; }
 const std::string &null_shader::fragment_source() const { return mFragmentSource; }
 
 namespace {
-    [[nodiscard]] std::size_t channels_of(const texture::format aFormat) {
-        switch (aFormat) {
-            case texture::format::grey: return 1;
-            case texture::format::rg: return 2;
-            case texture::format::rgb: return 3;
-            case texture::format::rgba: return 4;
-        }
-
-        return 0;
-    }
+    using texture_data::channels_of;
 
     [[nodiscard]] texture_data::channel_data copy_of(const texture_data::view &aView) {
         if (!aView.data) return {};
@@ -118,7 +109,11 @@ null_volume_texture::null_volume_texture(const texture_data::volume_view &aView)
 , mData(copy_of(aView))
 {}
 
+void null_volume_texture::hold_to(std::shared_ptr<const profile> pProfile) { mProfile = std::move(pProfile); }
+
 void null_volume_texture::update_data(const texture_data::volume_view &aView) {
+    if (mProfile) check_volume(*mProfile, aView.width, aView.height, aView.depth);
+
     mWidth = aView.width;
     mHeight = aView.height;
     mDepth = aView.depth;
@@ -672,10 +667,15 @@ std::size_t null_context::texture_count() const { return mTextureCount; }
 volume_texture_ptr_type null_context::make_volume_texture(const texture_data::volume_view &aView,
     const volume_texture::wrap_mode, const volume_texture::wrap_mode, const volume_texture::wrap_mode,
     const volume_texture::filter_mode) {
+    if (mProfile) check_volume(*mProfile, aView.width, aView.height, aView.depth);
+
     ++mResourcesMade;
     ++mVolumeTextureCount;
 
-    return std::make_shared<null_volume_texture>(aView);
+    const auto pVolume = std::make_shared<null_volume_texture>(aView);
+    pVolume->hold_to(mProfile);
+
+    return pVolume;
 }
 
 std::size_t null_context::volume_texture_count() const { return mVolumeTextureCount; }

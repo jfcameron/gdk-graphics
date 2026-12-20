@@ -14,7 +14,7 @@ namespace gdk::graphics {
 
     /// \brief a target's limits
     ///
-    /// What any graphics API has: a largest texture, sampler and attribute counts, and the checks below.
+    /// What any graphics API has: a largest texture and volume, shader and attribute counts, and the checks below.
     struct profile final {
         //! said in every refusal: `webgl1_minimum`, `adreno_330`
         std::string name;
@@ -37,6 +37,10 @@ namespace gdk::graphics {
         /// aClampedAndUnmipmapped: ES 2.0 takes any size for one of those, so the profile does too
         void check_texture(const profile &aProfile, std::size_t aWidth, std::size_t aHeight,
             bool aClampedAndUnmipmapped);
+
+        //! \throws gdk::graphics::exception for a volume aWidth by aHeight by aDepth with an edge past the profile's
+        //! largest volume
+        void check_volume(const profile &aProfile, std::size_t aWidth, std::size_t aHeight, std::size_t aDepth);
 
         //! \throws gdk::graphics::exception for a model with more attributes than the profile's vertex attributes
         void check_model(const profile &aProfile, const model_data &aModel);

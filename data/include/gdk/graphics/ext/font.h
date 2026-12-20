@@ -36,8 +36,8 @@ namespace gdk::graphics::ext {
     /// Glyphs are rasterised the first time they are asked for and packed into a single atlas
     /// texture, rather than a fixed set dont up front. 
     ///
-    /// The atlas is a single channel (texture_data::format::grey) coverage map. Upload it to a texture
-    /// with atlas(), and re-upload when atlas_generation() differs from the one last uploaded.
+    /// The atlas is a single channel (texture_data::format::r) coverage map, so a shader reads coverage from red.
+    /// Upload it to a texture with atlas(), and re-upload when atlas_generation() differs from the one last uploaded.
     class font final {
     public:
         struct glyph {
